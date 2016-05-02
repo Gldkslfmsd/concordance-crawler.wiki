@@ -34,5 +34,70 @@ for _,x in zip(range(20), crawler.yield_concordances(['Praha']):
 
 - `setup(**kwargs)` -- setup configurable parts of setup (Logging|Concordance)Crawler
 
- * `**kwargs`: a key=value pairs, keys are configurable attribute names of ConcordanceCrawler, values are their new values all configurable attributes are specified in Visitor.attributes and self.attributes
+ * `**kwargs`: a key=value pairs, keys are configurable attribute names of (Logging|Concordance)Crawler, values are their new values.
+
+### How to setup your crawler
+
+Trivial example usage:
+
+```py
+crawler = ConcordanceCrawler()
+crawler.setup(filter_link=lambda _: True)
+```
+This will replace a filter every link must pass through before it's visited by a trivial filter that passes everything.
+
+Here is a complete description of configurable attributes:
+
+- `get_raw_html(url)` -- Extracts document on given url.
+ * `url`
+ * returns: a pair, document residing on a given url (as string) and http response headers (as returned from `requests` library).
+
+ By default it uses `requests` library and `stopit` to stop execution if it lasts more than 60 seconds. (Because some documents can be really long.) To every request http header it adds User-Agent value of some real existing browser. It doesn't catch any errors from `requests`.
+
+- `norm_encoding(document, headers)` -- normalize encoding of raw document or return None, if it's impossible.
+
+ What is implemented: In fact it only returns the same document or `None`. If the document is html and there is metatag specifying `allowed` encoding (which is another parameter), or the encoding is given in http response header and these two values are not unequal, then the `document` is returned, `None` otherwise.
+
+- `predict_format(normed_document)` -- returns a probable format of document as string
+
+- `accept_format(format)` -- returns True, if format returned by `predict_format` is acceptable, False otherwise. Then extraction of document will be skipped.
+
+ These two method are not implemented in ConcordanceCrawler and do nothing.
+
+- `get_visible_text(raw_html)` -- assumes that `raw_html` on the input is html. It tries to exclude all html tags and texts invisible by humans displaying the document via web browser.
+ * `raw_html` -- raw document extracted from Internet. We assume it's a text in html, but sometimes it can be invalid assumption.
+ * returns: string containing only visible parts of the document
+
+- `language_filter(text)` -- gets a text. Returns True if language of the text should be accepted, False otherwise.
+
+ Implemented: it filters English texts. It uses comparison of 1,2,3-grams of given text and really long English Wikipedia text.
+
+- `sentence_segmentation(text)` -- gets a text, returns a list of sentences contained in text.
+
+ Implemented: it uses `segtok` library improved by one additional rule.
+
+- `sentence_filter(sentence)` -- returns True/False meaning whether the sentence can be included to corpus or not.
+
+ By default it does nothing, all sentences pass. Optional excluding of concordances containing any non-ASCII character is done by this way.
+
+- `concordance_filtering(sentence, target_words)`
+
+ * sentence
+ * target_words -- a list of target words
+
+ * returns: `None`, if any of target words is not presented in a sentence, or a triple (word, start, end).
+
+   * word is a target word which was found in a sentence
+
+    * start is its starting index in sentence
+
+     * end is the first index behind word occurrence in a sentence
+
+   Example: `concordance_filtering('a b c', ['d', 'e, 'b'])` returns `('b', 2, 3)`.
+   
+   Implemented: In ConcordanceCrawler it's implemented by two ways, the first uses simple regular expression and the other uses automatic lemmatizing via `textblob`. 
+
+
+
+
 		
