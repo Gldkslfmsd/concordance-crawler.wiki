@@ -38,15 +38,25 @@ for _,x in zip(range(20), crawler.yield_concordances(['Praha']):
 
 ### How to setup your crawler
 
-Trivial example usage:
+Trivial example:
 
 ```py
 crawler = ConcordanceCrawler()
 crawler.setup(filter_link=lambda _: True)
 ```
-This will replace a filter every link must pass through before it's visited by a trivial filter that passes everything.
+This will replace a filter every link must pass through before it's visited by a trivial filter that everything passes through.
 
-Here is a complete description of configurable attributes:
+Here is a complete description of configurable attributes. Include them as keyword arguments for `setup` method. All of them (except the first one) are functions. They're expected behavior in ConcordanceCrawler is as follows:
+
+- `bazgen` -- bazword generator object. It's used for generating links by default get_links function. It's an object of one of classes in `ConcordanceCrawler.core.bazwords` module or similar.
+
+- `get_links(keyword)` -- gets keyword, returns a list of links. A link is a string.
+
+ By default it finds them on Bing.com with usage of bazword generator.
+
+- `filter_link(url)` -- filter links that will be visited. 
+
+ By default it excludes links ending by '.docx', '.doc', '.pdf', '.ppt', '.pptx', '.odt', or '.img', because they probably contain non-text document. ConcordanceCrawler is not adapted for extraction from these formats. 
 
 - `get_raw_html(url)` -- Extracts document on given url.
  * `url`
